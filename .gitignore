@@ -1,0 +1,24 @@
+# Build outputs
+build/
+cmake-build-*/
+
+# Large model and TensorRT artifacts
+models/*.pt
+models/*.onnx
+engines/*.engine
+engines/*.cache
+
+# Logs
+*.log
+
+# OS/editor files
+.DS_Store
+._.DS_Store
+._*
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.swp
+*~

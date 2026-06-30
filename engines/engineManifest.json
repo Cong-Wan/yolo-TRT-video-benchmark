@@ -1,0 +1,137 @@
+{
+  "buildTimeUtc": "2026-06-27T08:17:37Z",
+  "calibrationCachePath": "engines/best.640x640.int8.calib.cache",
+  "cudaVersion": "12.6",
+  "engines": [
+    {
+      "batchSize": 1,
+      "enginePath": "engines/batch1.int8.engine",
+      "inputShape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        1,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 2,
+      "enginePath": "engines/batch2.int8.engine",
+      "inputShape": [
+        2,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        2,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 3,
+      "enginePath": "engines/batch3.int8.engine",
+      "inputShape": [
+        3,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        3,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 4,
+      "enginePath": "engines/batch4.int8.engine",
+      "inputShape": [
+        4,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        4,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 5,
+      "enginePath": "engines/batch5.int8.engine",
+      "inputShape": [
+        5,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        5,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 6,
+      "enginePath": "engines/batch6.int8.engine",
+      "inputShape": [
+        6,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        6,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 7,
+      "enginePath": "engines/batch7.int8.engine",
+      "inputShape": [
+        7,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        7,
+        7,
+        8400
+      ]
+    },
+    {
+      "batchSize": 8,
+      "enginePath": "engines/batch8.int8.engine",
+      "inputShape": [
+        8,
+        3,
+        640,
+        640
+      ],
+      "outputShape": [
+        8,
+        7,
+        8400
+      ]
+    }
+  ],
+  "inputHeight": 640,
+  "inputLayout": "NCHW_RGB_FLOAT32_0_1",
+  "inputName": "images",
+  "inputWidth": 640,
+  "metadataPath": "models/best.metadata.json",
+  "modelPath": "models/best.pt",
+  "modelSha256": "bc686d5ef4528553f8ae8dd10b53e89cb56f6bdbddd02bd1c1b61325a93ad4c3",
+  "onnxPath": "models/best.onnx",
+  "outputName": "output0",
+  "tensorRtVersion": "10.7.0"
+}

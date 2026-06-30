@@ -1,0 +1,35 @@
+{
+  "modelPath": "models/best.pt",
+  "onnxPath": "models/best.onnx",
+  "modelSha256": "bc686d5ef4528553f8ae8dd10b53e89cb56f6bdbddd02bd1c1b61325a93ad4c3",
+  "task": "detect",
+  "inputWidth": 640,
+  "inputHeight": 640,
+  "inputName": "images",
+  "inputLayout": "NCHW_RGB_FLOAT32_0_1",
+  "outputName": "output0",
+  "outputShapeFor640": [
+    1,
+    7,
+    8400
+  ],
+  "boxLayout": "cxcywh",
+  "classCount": 3,
+  "classNames": [
+    "fullBody",
+    "head",
+    "upperBody"
+  ],
+  "stride": [
+    8,
+    16,
+    32
+  ],
+  "exportArgs": {
+    "imgsz": 640,
+    "opset": 12,
+    "dynamic": true,
+    "simplify": true,
+    "nms": false
+  }
+}
