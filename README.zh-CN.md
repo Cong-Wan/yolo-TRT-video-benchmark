@@ -481,39 +481,36 @@ xychart-beta
     line [1271.0, 1832.4, 2355.4, 2259.1, 2428.5, 2599.6, 2610.9, 2858.2]
 ```
 
-完整视频 benchmark 摘要：
+完整视频 benchmark 指标表：
 
-| batch | avg end-to-end FPS | avg infer ms/batch | avg GPU util |
-|---:|---:|---:|---:|
-| 1 | 922.152002 | 0.786787 | 75.220981% |
-| 2 | 886.169404 | 1.091445 | 50.870633% |
-| 3 | 866.884568 | 1.273599 | 40.446714% |
-| 4 | 823.609845 | 1.770464 | 36.910716% |
-| 5 | 818.701306 | 2.058692 | 34.314860% |
-| 6 | 817.399979 | 2.307812 | 32.321960% |
-| 7 | 802.701915 | 2.680948 | 31.798990% |
-| 8 | 811.189671 | 2.798508 | 30.906347% |
+下表刻意区分 **完整 pipeline 吞吐** 和 **TensorRT-only GPU 推理时间**。
+
+定义：
+
+- `pipeline FPS`：完整视频流水线吞吐，由 `frameCount / endToEndMs` 计算。
+- `pipeline ms/frame`：完整流水线的平均吞吐节拍，由 `avg endToEndMs / frameCount` 计算；这不是严格意义上的单帧驻留延迟。
+- `TRT-only ms/batch`：TensorRT `context->enqueueV3` 周围的 CUDA event 时间，由 `inferenceMs / batchCount` 计算。
+- `TRT-only ms/frame`：模型纯推理摊销到每帧的成本，由 `TRT-only ms/batch / batchSize` 计算。
+- `TRT-only` 指标不包含解码、CUDA 预处理、D2H 拷贝、host 输出复制、CPU 后处理、NMS、队列等待或 CPU 调度开销。
+
+| batch | pipeline FPS | pipeline ms/frame | TRT-only ms/batch | TRT-only ms/frame | GPU util |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 922.152002 | 1.084438 | 0.786787 | 0.786787 | 75.220981% |
+| 2 | 886.169404 | 1.128909 | 1.091445 | 0.545722 | 50.870633% |
+| 3 | 866.884568 | 1.156656 | 1.273599 | 0.424533 | 40.446714% |
+| 4 | 823.609845 | 1.214239 | 1.770464 | 0.442616 | 36.910716% |
+| 5 | 818.701306 | 1.221452 | 2.058692 | 0.411738 | 34.314860% |
+| 6 | 817.399979 | 1.223458 | 2.307812 | 0.384635 | 32.321960% |
+| 7 | 802.701915 | 1.245809 | 2.680948 | 0.382993 | 31.798990% |
+| 8 | 811.189671 | 1.232779 | 2.798508 | 0.349813 | 30.906347% |
 
 关键解读：
 
-- `avg fps` 是完整视频流水线 FPS，不是纯 TensorRT FPS。
-- `avg infer ms/batch` 随 batch 增大而增加是正常现象。
-- `avg infer ms/frame` 随 batch 增大整体下降。
-- 纯 TensorRT 吞吐随 batch 增大整体提高。
-- 单路视频端到端 FPS 下降，是因为瓶颈不在 TensorRT 推理。
-
-纯推理视角：
-
-| batch | avg infer ms/frame | pure inference equivalent FPS |
-|---:|---:|---:|
-| 1 | 0.786787 | 1271.0 |
-| 2 | 0.545723 | 1832.4 |
-| 3 | 0.424533 | 2355.4 |
-| 4 | 0.442616 | 2259.1 |
-| 5 | 0.411738 | 2428.5 |
-| 6 | 0.384635 | 2599.6 |
-| 7 | 0.382993 | 2610.9 |
-| 8 | 0.349814 | 2858.2 |
+- batch1 的 `TRT-only ms/frame < 1 ms`，是因为它只代表 INT8 TensorRT 在 GPU 上的 CUDA event 执行时间。
+- batch1 的完整 pipeline 吞吐节拍约为 `1.084438 ms/frame`，不是 `0.786787 ms/frame`。
+- batch8 的 `TRT-only ms/batch = 2.798508 ms`；因为一次 batch 包含 8 帧，所以摊销到每帧是 `2.798508 / 8 = 0.349813 ms/frame`。
+- 摊销后的 `TRT-only ms/frame` 不是真实单帧端到端延迟。
+- 纯 TensorRT 吞吐随 batch 增大整体提高；单路视频端到端 FPS 下降，是因为瓶颈不在 TensorRT 推理。
 
 当前结论：
 
@@ -584,7 +581,7 @@ RTX 3090 在当前视频上的实测解码吞吐：
 | `batchCount` | 推理 batch 数。 |
 | `endToEndMs` | 完整流水线耗时，不含 init/warmup。 |
 | `fps` | `frameCount / endToEndMs`。 |
-| `avgInferenceMsPerBatch` | 每个 batch 的 TensorRT 推理耗时。 |
+| `avgInferenceMsPerBatch` | TensorRT `context->enqueueV3` 周围的 CUDA event 时间；不包含解码、预处理、D2H、CPU 后处理、队列等待或调度。 |
 | `decodeMs` | 解码线程生命周期，包含等待/反压。 |
 | `postprocessMs` | 后处理线程生命周期，包含等待/反压。 |
 | `avgGpuUtil` | NVML 平均 GPU utilization。 |
@@ -749,7 +746,7 @@ export LD_LIBRARY_PATH=/home/Disk-6T/tensorrt/targets/x86_64-linux-gnu/lib:$LD_L
 需要区分：
 
 - `avg fps` 是端到端 FPS；
-- `avg infer ms/frame` 是 TensorRT-only 每帧推理成本；
+- `TRT-only ms/frame` 是 TensorRT-only CUDA event 时间摊销到每帧的成本，不是端到端单帧延迟；
 - 大 batch 下 GPU utilization 下降，说明 TensorRT 不是瓶颈。
 
 ## License

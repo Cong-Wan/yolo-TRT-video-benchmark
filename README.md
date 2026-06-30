@@ -484,39 +484,36 @@ xychart-beta
     line [1271.0, 1832.4, 2355.4, 2259.1, 2428.5, 2599.6, 2610.9, 2858.2]
 ```
 
-Full video benchmark summary:
+Full video benchmark metric table:
 
-| batch | avg end-to-end FPS | avg infer ms/batch | avg GPU util |
-|---:|---:|---:|---:|
-| 1 | 922.152002 | 0.786787 | 75.220981% |
-| 2 | 886.169404 | 1.091445 | 50.870633% |
-| 3 | 866.884568 | 1.273599 | 40.446714% |
-| 4 | 823.609845 | 1.770464 | 36.910716% |
-| 5 | 818.701306 | 2.058692 | 34.314860% |
-| 6 | 817.399979 | 2.307812 | 32.321960% |
-| 7 | 802.701915 | 2.680948 | 31.798990% |
-| 8 | 811.189671 | 2.798508 | 30.906347% |
+The table below intentionally separates **pipeline throughput** from **TensorRT-only GPU inference time**.
+
+Definitions:
+
+- `pipeline FPS`: end-to-end video pipeline throughput, computed from `frameCount / endToEndMs`.
+- `pipeline ms/frame`: average pipeline throughput interval, computed from `avg endToEndMs / frameCount`. This is not strict per-frame residence latency.
+- `TRT-only ms/batch`: CUDA event time around TensorRT `context->enqueueV3`, computed from `inferenceMs / batchCount`.
+- `TRT-only ms/frame`: amortized model-only cost, computed from `TRT-only ms/batch / batchSize`.
+- `TRT-only` metrics do **not** include decode, CUDA preprocessing, D2H copy, host output copy, CPU postprocessing, NMS, queue waiting, or CPU scheduling.
+
+| batch | pipeline FPS | pipeline ms/frame | TRT-only ms/batch | TRT-only ms/frame | GPU util |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 922.152002 | 1.084438 | 0.786787 | 0.786787 | 75.220981% |
+| 2 | 886.169404 | 1.128909 | 1.091445 | 0.545722 | 50.870633% |
+| 3 | 866.884568 | 1.156656 | 1.273599 | 0.424533 | 40.446714% |
+| 4 | 823.609845 | 1.214239 | 1.770464 | 0.442616 | 36.910716% |
+| 5 | 818.701306 | 1.221452 | 2.058692 | 0.411738 | 34.314860% |
+| 6 | 817.399979 | 1.223458 | 2.307812 | 0.384635 | 32.321960% |
+| 7 | 802.701915 | 1.245809 | 2.680948 | 0.382993 | 31.798990% |
+| 8 | 811.189671 | 1.232779 | 2.798508 | 0.349813 | 30.906347% |
 
 Important interpretation:
 
-- `avg fps` is **end-to-end video pipeline FPS**, not raw TensorRT-only FPS.
-- `avg infer ms/batch` naturally increases with batch size.
-- `avg infer ms/frame` decreases overall as batch grows.
-- Pure TensorRT throughput improves with larger batch sizes.
-- Single-stream end-to-end FPS decreases because the bottleneck is not TensorRT inference.
-
-Pure inference interpretation from the current report:
-
-| batch | avg infer ms/frame | pure inference equivalent FPS |
-|---:|---:|---:|
-| 1 | 0.786787 | 1271.0 |
-| 2 | 0.545723 | 1832.4 |
-| 3 | 0.424533 | 2355.4 |
-| 4 | 0.442616 | 2259.1 |
-| 5 | 0.411738 | 2428.5 |
-| 6 | 0.384635 | 2599.6 |
-| 7 | 0.382993 | 2610.9 |
-| 8 | 0.349814 | 2858.2 |
+- Batch 1 has `TRT-only ms/frame < 1 ms` because this is only the INT8 TensorRT GPU execution time measured by CUDA events.
+- Batch 1 full pipeline throughput interval is about `1.084438 ms/frame`, not `0.786787 ms/frame`.
+- Batch 8 has `2.798508 ms/batch`; because one batch contains 8 frames, the amortized model-only cost is `2.798508 / 8 = 0.349813 ms/frame`.
+- The amortized `TRT-only ms/frame` is not actual single-frame end-to-end latency.
+- Pure TensorRT throughput improves with larger batch sizes, while single-stream end-to-end FPS decreases because the bottleneck is not TensorRT inference.
 
 Conclusion from the current report:
 
@@ -587,7 +584,7 @@ Key columns:
 | `batchCount` | Number of inference batches. |
 | `endToEndMs` | Full pipeline wall time, excluding init and warmup. |
 | `fps` | `frameCount / endToEndMs`. |
-| `avgInferenceMsPerBatch` | TensorRT inference time per batch. |
+| `avgInferenceMsPerBatch` | TensorRT-only CUDA event time per batch around `context->enqueueV3`; it excludes decode, preprocessing, D2H copy, CPU postprocessing, queues, and scheduling. |
 | `decodeMs` | Decode thread lifetime. Includes waiting/backpressure. |
 | `postprocessMs` | Postprocess thread lifetime. Includes waiting/backpressure. |
 | `avgGpuUtil` | Average GPU utilization from NVML. |
@@ -752,7 +749,7 @@ This is expected for the current single-stream full pipeline.
 Check:
 
 - `avg fps` means end-to-end FPS,
-- `avg infer ms/frame` means TensorRT-only per-frame inference cost,
+- `TRT-only ms/frame` means amortized TensorRT-only CUDA event time per frame, not end-to-end frame latency,
 - GPU utilization drops at larger batch sizes, which indicates TensorRT is not the bottleneck.
 
 ## License
